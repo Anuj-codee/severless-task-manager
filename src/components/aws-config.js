@@ -5,7 +5,7 @@ Amplify.configure({
   Auth: {
     Cognito: {
       userPoolId: "ap-south-1_7so8BF1ia",
-      userPoolClientId: "scmchii35h8ddti4k0ek7rfhj"
+      userPoolClientId: "2m6egi4o9vhd47jjfmtt1bjtva"
     }
   }
 })

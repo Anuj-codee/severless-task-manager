@@ -1,8 +1,10 @@
 import './aws-config.js'
 import { useState } from 'react'
+import { useEffect } from 'react'
 import { Mail, Lock, ArrowRight } from 'lucide-react'
-import { signIn, signUp, confirmSignUp, getCurrentUser } 
+import { signIn, signUp, confirmSignUp, getCurrentUser,signOut } 
 from 'aws-amplify/auth'
+
 
 export default function AuthPage({ onLogin }) {
   const [isLogin, setIsLogin] = useState(true)
@@ -10,6 +12,38 @@ export default function AuthPage({ onLogin }) {
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [error, setError] = useState('')
+
+  const [showConfirm, setShowConfirm] = useState(false)
+  const [code, setCode] = useState('')
+
+
+
+  useEffect(() => {
+  const checkUser = async () => {
+    try {
+      const user = await getCurrentUser()
+      onLogin(user)   // Redirect to dashboard
+    } catch (err) {
+      // No user signed in → do nothing
+    }
+  }
+
+  checkUser()
+}, [])
+
+  const handleConfirm = async () => {
+  try {
+    await confirmSignUp({
+      username: email,
+      confirmationCode: code,
+    })
+
+    alert("Email verified successfully! You can now login.")
+    setShowConfirm(false)
+  } catch (err) {
+    setError(err.message)
+  }
+}
 
   const handleSubmit = async (e) => {
   e.preventDefault()
@@ -20,26 +54,54 @@ export default function AuthPage({ onLogin }) {
     return
   }
 
+  if (!isLogin && password !== confirmPassword) {
+    setError('Passwords do not match')
+    return
+  }
+
   try {
     if (isLogin) {
       // LOGIN
-      const user = await Auth.signIn(email, password)
-      onLogin(user)
-    } else {
-      // SIGN UP
-      await Auth.signUp({
+      const { isSignedIn, nextStep } = await signIn({
         username: email,
         password,
-        attributes: {
-          email
-        }
       })
+
+      if (isSignedIn) {
+        const user = await getCurrentUser()
+        onLogin(user)
+      }
+    } else {
+      // SIGN UP
+      await signUp({
+        username: email,
+        password,
+        options: {
+          userAttributes: {
+            email,
+          },
+        },
+      })
+
       alert("Check your email for verification code")
     }
-  } catch (err) {
-    setError(err.message)
+  } 
+catch (err) {
+  if (err.name === "UserNotConfirmedException") {
+    setShowConfirm(true)
+    return
   }
+
+  if (err.name === "AlreadySignedInException") {
+    const user = await getCurrentUser()
+    onLogin(user)
+    return
+  }
+
+  setError(err.message)
 }
+}
+
 
   return (
     <div className="min-h-screen flex">
@@ -142,6 +204,21 @@ export default function AuthPage({ onLogin }) {
               </div>
             )}
 
+            {showConfirm && (
+  <div>
+    <label>Verification Code</label>
+    <input
+      type="text"
+      value={code}
+      onChange={(e) => setCode(e.target.value)}
+      placeholder="Enter code from email"
+    />
+    <button type="button" onClick={handleConfirm}>
+      Confirm Account
+    </button>
+  </div>
+)}
+
             {/* Error Message */}
             {error && (
               <div className="p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-900 rounded-lg text-sm text-red-600 dark:text-red-400">
@@ -152,7 +229,6 @@ export default function AuthPage({ onLogin }) {
             {/* Submit Button */}
             <button
               type="submit"
-              onClick={handleSubmit}
               className="w-full bg-blue-600 dark:bg-blue-500 hover:bg-blue-700 dark:hover:bg-blue-600 text-white font-semibold py-2.5 rounded-lg transition flex items-center justify-center gap-2 mt-6"
             >
               {isLogin ? 'Login' : 'Create Account'} <ArrowRight className="w-4 h-4" />

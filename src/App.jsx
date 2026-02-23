@@ -1,28 +1,35 @@
 import './components/aws-config'
 import { useState } from 'react'
+import { signOut } from 'aws-amplify/auth'
+
 import AuthPage from './components/AuthPage'
 import Dashboard from './components/Dashboard'
 import Navbar from './components/Navbar'
 
 export default function App() {
-  const [isAuthenticated, setIsAuthenticated] = useState(false)
-  const [userEmail, setUserEmail] = useState('')
+  const [user, setUser] = useState(null)
 
-  const handleLogin = (email) => {
-    setUserEmail(email)
-    setIsAuthenticated(true)
+  const handleLogin = (userData) => {
+    setUser(userData)
   }
 
-  const handleLogout = () => {
-    setIsAuthenticated(false)
-    setUserEmail('')
+  const handleLogout = async () => {
+    try {
+      await signOut()
+      setUser(null)
+    } catch (err) {
+      console.error("Logout error:", err)
+    }
   }
 
   return (
     <div className="min-h-screen bg-background">
-      {isAuthenticated ? (
+      {user ? (
         <>
-          <Navbar userEmail={userEmail} onLogout={handleLogout} />
+          <Navbar 
+            userEmail={user?.username} 
+            onLogout={handleLogout} 
+          />
           <Dashboard />
         </>
       ) : (
