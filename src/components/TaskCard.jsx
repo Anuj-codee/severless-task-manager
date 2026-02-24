@@ -97,7 +97,7 @@ export default function TaskCard({ task, onUpdate, onDelete, onEdit }) {
             <Edit2 className="w-4 h-4" />
           </button>
           <button
-            onClick={() => onDelete(task.id)}
+            onClick={() => onDelete(task.taskId)}
             className="p-2 hover:bg-red-100 dark:hover:bg-red-900/20 rounded transition text-gray-600 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400"
             title="Delete"
           >
